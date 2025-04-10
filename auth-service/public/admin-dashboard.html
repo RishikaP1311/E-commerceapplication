@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard - Brush & Bloom</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+    <style>
+        .add-product-form {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-default">
+        <div class="container-fluid">
+            <div class="navbar-header">
+                <a class="navbar-brand" href="#">Brush & Bloom Admin</a>
+            </div>
+            <ul class="nav navbar-nav navbar-right">
+                <li><a href="/auth/logout">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2>Add New Product</h2>
+        <div class="add-product-form">
+            <form id="addProductForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select class="form-control" id="category" name="category" required>
+                        <option value="paintings">Paintings</option>
+                        <option value="art-supplies">Art Supplies</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="name">Product Name</label>
+                    <input type="text" class="form-control" id="name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <input type="text" class="form-control" id="description" name="description" required>
+                </div>
+                <div class="form-group">
+                    <label for="price">Price (₹)</label>
+                    <input type="number" class="form-control" id="price" name="price" required>
+                </div>
+                <div class="form-group">
+                    <label for="image">Product Image</label>
+                    <input type="file" class="form-control" id="image" name="image" accept="image/*" required>
+                    <small class="text-muted">Supported formats: JPG, PNG, GIF</small>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Product</button>
+            </form>
+        </div>
+
+        <div class="product-list">
+            <h2>Current Products</h2>
+            <div id="productsList"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('addProductForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('category', document.getElementById('category').value);
+            formData.append('name', document.getElementById('name').value);
+            formData.append('description', document.getElementById('description').value);
+            formData.append('price', document.getElementById('price').value);
+            formData.append('image', document.getElementById('image').files[0]);
+
+            try {
+                const response = await fetch('http://localhost:3000/api/products', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log('Product added:', result);
+                    alert('Product added successfully!');
+                    document.getElementById('addProductForm').reset();
+                    loadProducts();
+                } else {
+                    const error = await response.json();
+                    console.error('Error response:', error);
+                    alert('Failed to add product: ' + (error.message || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error adding product: ' + error.message);
+            }
+        });
+
+        async function loadProducts() {
+            try {
+                const response = await fetch('http://localhost:3000/api/products');
+                const products = await response.json();
+                const productsList = document.getElementById('productsList');
+                productsList.innerHTML = products.map(product => `
+                    <div class="panel panel-default">
+                        <div class="panel-body">
+                            <h4>${product.name}</h4>
+                            <p>${product.description}</p>
+                            <p>₹${product.price}</p>
+                            <button class="btn btn-danger btn-sm" onclick="deleteProduct('${product._id}')">Delete</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading products:', error);
+            }
+        }
+
+        async function deleteProduct(id) {
+            if (confirm('Are you sure you want to delete this product?')) {
+                try {
+                    const response = await fetch(`http://localhost:3000/api/products/${id}`, {
+                        method: 'DELETE'
+                    });
+                    if (response.ok) {
+                        alert('Product deleted successfully');
+                        loadProducts();
+                    } else {
+                        alert('Failed to delete product');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Error deleting product');
+                }
+            }
+        }
+
+        // Load products when page loads
+        loadProducts();
+    </script>
+</body>
+</html>

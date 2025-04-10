@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Brush & Bloom</title>
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+  <style>
+    .user-info {
+      margin-top: 15px;
+      margin-right: 15px;
+    }
+    .login-btn {
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div>
+    <nav class="navbar navbar-default">
+      <div class="container-fluid">
+        <div class="navbar-header">
+          <a class="navbar-brand" href="#">
+            Brush & Bloom
+          </a>
+        </div>
+        <div class="nav navbar-nav navbar-right" id="authSection">
+          <!-- This will be dynamically updated based on auth status -->
+        </div>
+      </div>
+    </nav>
+    <div class="container">
+      <div class="row">
+        <div class="col col-sm-9">
+          <h1>Paintings</h1>
+          <!-- Only one container for paintings from database -->
+          <div class="row" id="admin-paintings">
+            <!-- Products will be loaded dynamically from the database -->
+          </div>
+
+          <br><br><br>
+          <h1>Art Supplies</h1>
+          <!-- Only one container for art supplies from database -->
+          <div class="row" id="admin-supplies">
+            <!-- Products will be loaded dynamically from the database -->
+          </div>
+        </div>
+        <div class="col col-sm-3">
+          <h1>Shopping Cart</h1>
+          <div class="cart">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function checkAuthStatus() {
+      try {
+        const response = await fetch('http://localhost:3001/api/user', {
+          credentials: 'include'
+        });
+        const user = await response.json();
+        const authSection = document.getElementById('authSection');
+        
+        if (user && user.name) {
+          authSection.innerHTML = `
+            <div class="user-info">
+              <span>Welcome, ${user.name}</span>
+              <a href="http://localhost:3001/auth/logout" class="btn btn-sm btn-default">Logout</a>
+            </div>
+          `;
+        } else {
+          authSection.innerHTML = `
+            <a href="http://localhost:3001/login" class="btn btn-primary login-btn">Login</a>
+          `;
+        }
+      } catch (error) {
+        console.error('Error checking auth status:', error);
+      }
+    }
+
+    window.addEventListener('load', checkAuthStatus);
+  </script>
+
+  <script>
+    // Function to load admin-added products
+    async function loadAdminProducts() {
+      try {
+        const response = await fetch('http://localhost:3000/api/products');
+        const products = await response.json();
+        
+        // Separate products by category - Updated category name to match database
+        const paintings = products.filter(p => p.category === 'paintings');
+        const artSupplies = products.filter(p => p.category === 'supplies'); // Changed from 'art-supplies' to 'supplies'
+        
+        console.log('Found art supplies:', artSupplies.length);
+        
+        // Display paintings
+        const adminPaintingsDiv = document.getElementById('admin-paintings');
+        if (adminPaintingsDiv) {
+          adminPaintingsDiv.innerHTML = paintings.map(product => `
+            <div class="col col-xs-12 col-md-6 col-lg-4" style="margin-bottom: 30px;">
+              <div>
+                <img src="${product.image}" alt="${product.name}" style="width: 250px; height: 250px;">
+              </div>
+              <h2>${product.name}</h2>
+              <p>${product.description}</p>
+              <p>₹${product.price}</p>
+              <button class="btn btn-primary" onclick="addToCart('${product.name}', ${product.price}, '${product.image}')">Add to Cart</button>
+            </div>
+          `).join('');
+        }
+        
+        // Display art supplies
+        const adminSuppliesDiv = document.getElementById('admin-supplies');
+        if (!adminSuppliesDiv) {
+          console.error('Art supplies container not found!');
+          return;
+        }
+        
+        if (artSupplies.length === 0) {
+          adminSuppliesDiv.innerHTML = '<div class="col-12"><p>No art supplies available at the moment.</p></div>';
+        } else {
+          adminSuppliesDiv.innerHTML = artSupplies.map(product => `
+            <div class="col col-xs-12 col-md-6 col-lg-4" style="margin-bottom: 30px;">
+              <div>
+                <img src="${product.image}" alt="${product.name}" style="width: 250px; height: 250px;">
+              </div>
+              <h2>${product.name}</h2>
+              <p>${product.description}</p>
+              <p>₹${product.price}</p>
+              <button class="btn btn-primary" onclick="addToCart('${product.name}', ${product.price}, '${product.image}')">Add to Cart</button>
+            </div>
+          `).join('');
+        }
+      } catch (error) {
+        console.error('Error loading products:', error);
+        document.getElementById('admin-supplies').innerHTML = '<div class="col-12"><p>Error loading art supplies. Please try again later.</p></div>';
+      }
+    }
+
+    // Load admin products when page loads
+    window.addEventListener('load', loadAdminProducts);
+  </script>
+
+  <script>
+    // Add this test function
+    async function testProductLoading() {
+        try {
+            const response = await fetch('http://localhost:3000/api/products');
+            const products = await response.json();
+            console.log('All products from database:', products);
+            
+            const artSupplies = products.filter(p => p.category === 'supplies'); // Changed from 'art-supplies' to 'supplies'
+            console.log('Art supplies products:', artSupplies);
+            
+            // Check if the div exists
+            const suppliesDiv = document.getElementById('admin-supplies');
+            console.log('Art supplies div found:', suppliesDiv !== null);
+        } catch (error) {
+            console.error('Test failed:', error);
+        }
+    }
+
+    // Call it when page loads
+    window.addEventListener('load', testProductLoading);
+  </script>
+
+  <script src="http://code.jquery.com/jquery-3.2.1.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+  <script src="cart.js"></script>
+</body>
+</html>
